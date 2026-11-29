@@ -38,7 +38,9 @@
 
 اختار المزود من الإعدادات أو من `"provider"` في `agents.json`.
 
-## تشغيله بدون سيرفر: GitHub Actions
+## تشغيله بدون سيرفر: GitHub Actions (جاهز ومجرّب)
+> مفتاح Groq متضاف بالفعل كـ Secret في الريبو ده، فتقدر تشغّل على طول من الخطوة 4.
+
 1. في الريبو: **Settings → Secrets and variables → Actions → New repository secret**.
 2. ضيف سر باسم `GROQ_API_KEY` (أو `GEMINI_API_KEY` / `OPENROUTER_API_KEY`) وقيمته مفتاحك.
 3. اعمل `"provider": "groq"` في `agents.json` (ده الافتراضي).
