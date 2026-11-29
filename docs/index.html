@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Kero Agents</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;--acc:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 system-ui,sans-serif;padding:14px;max-width:720px;margin:auto}
+h1{font-size:22px;margin:6px 0 2px}h1 span{color:var(--acc)}.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+label{display:block;color:var(--mut);font-size:13px;margin:8px 0 3px}
+input,textarea,select{width:100%;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:80px}button{background:var(--acc);color:#04202f;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer}
+button.sec{background:#334155;color:var(--txt)}button.x{background:#7f1d1d;color:#fff;padding:6px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.agent{border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.step{border-right:3px solid var(--acc);padding:6px 10px;margin:8px 0;white-space:pre-wrap}.step b{color:var(--acc)}
+.final{background:#052e1b;border:1px solid #166534;border-radius:12px;padding:12px;white-space:pre-wrap}
+#err{color:#fca5a5;white-space:pre-wrap}
+details summary{cursor:pointer;color:var(--acc);padding:4px 0}
+</style>
+</head>
+<body>
+<h1>🤖 Kero <span>Agents</span></h1>
+<p class="sub">فريق من الـ AI Agents، كل واحد له هدف، وبيشتغلوا مع بعض.</p>
+
+<div class="card">
+  <label>المهمة</label>
+  <textarea id="task" placeholder="مثال: اعمل خطة محتوى لقناة يوتيوب للأطفال لمدة أسبوع"></textarea>
+  <div class="row" style="margin-top:10px"><button id="run">▶ شغّل الفريق</button></div>
+  <div id="err"></div>
+</div>
+
+<div id="out"></div>
+
+<div class="card">
+  <b>الـ Agents</b>
+  <div id="agents"></div>
+  <div class="row"><button class="sec" id="add">+ أضف Agent</button><button class="sec" id="reset">رجّع الافتراضي</button></div>
+  <label>طريقة الشغل</label>
+  <select id="mode"><option value="pipeline">بالترتيب (كل واحد يكمّل شغل اللي قبله)</option><option value="auto">القائد يقرر (أول Agent هو القائد)</option></select>
+</div>
+
+<div class="card">
+  <details open><summary>⚙️ الإعدادات والمفتاح (بيتحفظ على موبايلك بس)</summary>
+  <label>المزود</label>
+  <select id="provider"><option value="gemini">Google Gemini</option><option value="groq">Groq (مجاني)</option><option value="openrouter">OpenRouter (فيه موديلات مجانية)</option><option value="openai">OpenAI</option><option value="custom">مخصص (OpenAI-compatible)</option></select>
+  <label>مفتاح API</label><input id="key" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
+  <label>الموديل (سيبه فاضي للافتراضي)</label><input id="model" placeholder="gemini-2.5-flash">
+  <label>Base URL (للمزود المخصص بس)</label><input id="baseUrl" placeholder="https://.../v1">
+  </details>
+</div>
+
+<script type="module">
+import { runTeam, PROVIDERS } from "./engine.mjs";
+const $ = (id) => document.getElementById(id);
+const DEFAULT = { provider:"gemini", model:"", mode:"pipeline", agents:[
+ {id:"researcher",name:"الباحث",goal:"اجمع الأفكار والمعلومات الأساسية المهمة عن المهمة بشكل منظم"},
+ {id:"writer",name:"الكاتب",goal:"اكتب نسخة كاملة وواضحة بناءً على شغل الباحث"},
+ {id:"reviewer",name:"المراجع",goal:"راجع الشغل، صلّح الأخطاء، وسلّم النسخة النهائية الجاهزة"}]};
+let cfg = JSON.parse(localStorage.getItem("kero.cfg") || "null") || structuredClone(DEFAULT);
+const keys = JSON.parse(localStorage.getItem("kero.keys") || "{}");
+const save = () => { localStorage.setItem("kero.cfg", JSON.stringify(cfg)); localStorage.setItem("kero.keys", JSON.stringify(keys)); };
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function draw(){
+  $("agents").innerHTML = cfg.agents.map((a,i)=>`<div class="agent">
+   <label>الاسم</label><input data-i="${i}" data-f="name" value="${esc(a.name)}">
+   <label>الهدف</label><textarea data-i="${i}" data-f="goal">${esc(a.goal)}</textarea>
+   <div style="margin-top:6px"><button class="x" data-del="${i}">حذف</button></div></div>`).join("");
+  $("mode").value = cfg.mode; $("provider").value = cfg.provider; $("model").value = cfg.model||""; $("baseUrl").value = cfg.baseUrl||"";
+  $("key").value = keys[cfg.provider]||""; $("model").placeholder = PROVIDERS[cfg.provider].model;
+}
+$("agents").addEventListener("input",e=>{const t=e.target;if(t.dataset.i!==undefined){cfg.agents[t.dataset.i][t.dataset.f]=t.value;save();}});
+$("agents").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){cfg.agents.splice(d,1);save();draw();}});
+$("add").onclick=()=>{cfg.agents.push({id:"a"+Date.now(),name:"Agent جديد",goal:"اكتب هدفه هنا"});save();draw();};
+$("reset").onclick=()=>{cfg=structuredClone(DEFAULT);save();draw();};
+$("mode").onchange=()=>{cfg.mode=$("mode").value;save();};
+$("provider").onchange=()=>{cfg.provider=$("provider").value;save();draw();};
+$("model").oninput=()=>{cfg.model=$("model").value;save();};
+$("baseUrl").oninput=()=>{cfg.baseUrl=$("baseUrl").value;save();};
+$("key").oninput=()=>{keys[cfg.provider]=$("key").value.trim();save();};
+$("run").onclick=async()=>{
+  const task=$("task").value.trim(); $("err").textContent=""; $("out").innerHTML="";
+  if(!task){$("err").textContent="اكتب المهمة الأول";return;}
+  $("run").disabled=true; $("run").textContent="⏳ بيشتغلوا...";
+  const ids = cfg.agents.map((a,i)=>({...a,id:a.id||("a"+i)}));
+  try{
+    const r=await runTeam({config:{...cfg,agents:ids},task,keys,onStep:s=>{$("out").insertAdjacentHTML("beforeend",`<div class="card step"><b>${esc(s.name)}</b>\n${esc(s.output)}</div>`);}});
+    $("out").insertAdjacentHTML("beforeend",`<div class="final"><b>✅ النتيجة النهائية</b>\n${esc(r.final)}</div>`);
+  }catch(e){$("err").textContent="❌ "+e.message;}
+  $("run").disabled=false; $("run").textContent="▶ شغّل الفريق";
+};
+draw();
+</script>
+</body>
+</html>

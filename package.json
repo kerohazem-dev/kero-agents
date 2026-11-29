@@ -1,0 +1,1 @@
+{ "name": "kero-agents", "version": "1.0.0", "type": "module", "description": "Kero Agents - multi-agent AI orchestrator you control from your phone", "scripts": { "start": "node server.mjs" }, "engines": { "node": ">=18" }, "license": "MIT" }
