@@ -46,9 +46,11 @@ details summary{cursor:pointer;color:var(--acc);padding:4px 0}
 <div class="card">
   <details open><summary>⚙️ الإعدادات والمفتاح (بيتحفظ على موبايلك بس)</summary>
   <label>المزود</label>
-  <select id="provider"><option value="gemini">Google Gemini</option><option value="groq">Groq (مجاني)</option><option value="openrouter">OpenRouter (فيه موديلات مجانية)</option><option value="openai">OpenAI</option><option value="custom">مخصص (OpenAI-compatible)</option></select>
+  <select id="provider"><option value="groq">Groq (مجاني)</option><option value="gemini">Google Gemini</option><option value="openrouter">OpenRouter (فيه موديلات مجانية)</option><option value="openai">OpenAI</option><option value="custom">مخصص (OpenAI-compatible)</option></select>
   <label>مفتاح API</label><input id="key" type="password" autocomplete="off" placeholder="الصق المفتاح هنا">
   <label>الموديل (سيبه فاضي للافتراضي)</label><input id="model" placeholder="gemini-2.5-flash">
+  <label><input type="checkbox" id="srv" style="width:auto"> شغّل عن طريق السيرفر (/api/run) بدل المتصفح</label>
+  <label>كلمة سر السيرفر (KERO_API_TOKEN)</label><input id="tok" type="password" autocomplete="off" placeholder="لو السيرفر محمي">
   <label>Base URL (للمزود المخصص بس)</label><input id="baseUrl" placeholder="https://.../v1">
   </details>
 </div>
@@ -56,7 +58,7 @@ details summary{cursor:pointer;color:var(--acc);padding:4px 0}
 <script type="module">
 import { runTeam, PROVIDERS } from "./engine.mjs";
 const $ = (id) => document.getElementById(id);
-const DEFAULT = { provider:"gemini", model:"", mode:"pipeline", agents:[
+const DEFAULT = { provider:"groq", model:"", mode:"pipeline", agents:[
  {id:"researcher",name:"الباحث",goal:"اجمع الأفكار والمعلومات الأساسية المهمة عن المهمة بشكل منظم"},
  {id:"writer",name:"الكاتب",goal:"اكتب نسخة كاملة وواضحة بناءً على شغل الباحث"},
  {id:"reviewer",name:"المراجع",goal:"راجع الشغل، صلّح الأخطاء، وسلّم النسخة النهائية الجاهزة"}]};
@@ -70,7 +72,7 @@ function draw(){
    <label>الهدف</label><textarea data-i="${i}" data-f="goal">${esc(a.goal)}</textarea>
    <div style="margin-top:6px"><button class="x" data-del="${i}">حذف</button></div></div>`).join("");
   $("mode").value = cfg.mode; $("provider").value = cfg.provider; $("model").value = cfg.model||""; $("baseUrl").value = cfg.baseUrl||"";
-  $("key").value = keys[cfg.provider]||""; $("model").placeholder = PROVIDERS[cfg.provider].model;
+  $("key").value = keys[cfg.provider]||""; $("srv").checked = !!keys._srv; $("tok").value = keys._tok||""; $("model").placeholder = PROVIDERS[cfg.provider].model;
 }
 $("agents").addEventListener("input",e=>{const t=e.target;if(t.dataset.i!==undefined){cfg.agents[t.dataset.i][t.dataset.f]=t.value;save();}});
 $("agents").addEventListener("click",e=>{const d=e.target.dataset.del;if(d!==undefined){cfg.agents.splice(d,1);save();draw();}});
@@ -80,6 +82,8 @@ $("mode").onchange=()=>{cfg.mode=$("mode").value;save();};
 $("provider").onchange=()=>{cfg.provider=$("provider").value;save();draw();};
 $("model").oninput=()=>{cfg.model=$("model").value;save();};
 $("baseUrl").oninput=()=>{cfg.baseUrl=$("baseUrl").value;save();};
+$("srv").onchange=()=>{keys._srv=$("srv").checked;save();};
+$("tok").oninput=()=>{keys._tok=$("tok").value.trim();save();};
 $("key").oninput=()=>{keys[cfg.provider]=$("key").value.trim();save();};
 $("run").onclick=async()=>{
   const task=$("task").value.trim(); $("err").textContent=""; $("out").innerHTML="";
@@ -87,7 +91,12 @@ $("run").onclick=async()=>{
   $("run").disabled=true; $("run").textContent="⏳ بيشتغلوا...";
   const ids = cfg.agents.map((a,i)=>({...a,id:a.id||("a"+i)}));
   try{
-    const r=await runTeam({config:{...cfg,agents:ids},task,keys,onStep:s=>{$("out").insertAdjacentHTML("beforeend",`<div class="card step"><b>${esc(s.name)}</b>\n${esc(s.output)}</div>`);}});
+    const show=s=>$("out").insertAdjacentHTML("beforeend",`<div class="card step"><b>${esc(s.name)}</b>\n${esc(s.output)}</div>`);
+    let r;
+    if(keys._srv){
+      const resp=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json",...(keys._tok?{Authorization:"Bearer "+keys._tok}:{})},body:JSON.stringify({task,config:{...cfg,agents:ids}})});
+      r=await resp.json(); if(!resp.ok) throw new Error(r.error||resp.status); r.steps.forEach(show);
+    } else r=await runTeam({config:{...cfg,agents:ids},task,keys,onStep:show});
     $("out").insertAdjacentHTML("beforeend",`<div class="final"><b>✅ النتيجة النهائية</b>\n${esc(r.final)}</div>`);
   }catch(e){$("err").textContent="❌ "+e.message;}
   $("run").disabled=false; $("run").textContent="▶ شغّل الفريق";

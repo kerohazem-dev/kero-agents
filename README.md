@@ -41,7 +41,7 @@
 ## تشغيله بدون سيرفر: GitHub Actions
 1. في الريبو: **Settings → Secrets and variables → Actions → New repository secret**.
 2. ضيف سر باسم `GROQ_API_KEY` (أو `GEMINI_API_KEY` / `OPENROUTER_API_KEY`) وقيمته مفتاحك.
-3. اعمل `"provider": "groq"` في `agents.json`.
+3. اعمل `"provider": "groq"` في `agents.json` (ده الافتراضي).
 4. تبويب **Actions → Run Kero Agents → Run workflow**، اكتب المهمة.
 5. بعد ما يخلص افتح التشغيلة وحمّل **result** أو شوف الـ log.
 

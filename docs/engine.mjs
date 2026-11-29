@@ -2,7 +2,7 @@
 
 export const PROVIDERS = {
   gemini: { kind: "gemini", model: "gemini-2.5-flash", env: "GEMINI_API_KEY" },
-  groq: { kind: "openai", baseUrl: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", env: "GROQ_API_KEY" },
+  groq: { kind: "openai", baseUrl: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b", env: "GROQ_API_KEY" },
   openrouter: { kind: "openai", baseUrl: "https://openrouter.ai/api/v1", model: "meta-llama/llama-3.3-70b-instruct:free", env: "OPENROUTER_API_KEY" },
   openai: { kind: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini", env: "OPENAI_API_KEY" },
   custom: { kind: "openai", baseUrl: "", model: "", env: "CUSTOM_API_KEY" },
